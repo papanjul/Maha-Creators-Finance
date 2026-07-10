@@ -159,12 +159,19 @@
     </div>
 
     <div class="actions" style="margin-top:20px">
-      <button class="btn primary block" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+      <button id="submitBtn" class="btn primary block" onclick="submitToDb()">📤 Kirim Pengajuan</button>
     </div>
+    <div class="actions">
+      <button class="btn block" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+    </div>
+    <div id="submitMsg" style="display:none;margin-top:10px;padding:10px;border-radius:8px;font-size:13px"></div>
     <div class="actions">
       <button class="btn small" onclick="saveLocal()">💾 Simpan</button>
       <button class="btn small" onclick="loadLocal()">↺ Muat</button>
       <button class="btn small" onclick="resetAll()">Reset</button>
+    </div>
+    <div style="margin-top:16px;text-align:center">
+      <a href="admin.html" style="color:var(--muted);font-size:12px;text-decoration:none">🔒 Lihat daftar pengajuan (admin)</a>
     </div>
   </aside>
 
@@ -182,7 +189,12 @@
   </main>
 </div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+/* ---------------- Supabase client ---------------- */
+const sb = window.supabase.createClient(window.SUPA.url, window.SUPA.anonKey);
+
 /* ---------------- State ---------------- */
 let mode = 'pengajuan';
 let sections = [];
@@ -271,7 +283,7 @@ function handleFiles(e){
   let pending=files.length;
   files.forEach(f=>{
     const r=new FileReader();
-    r.onload=ev=>{ uploads.push({id:uid(),src:ev.target.result,label:f.name.replace(/\.[^.]+$/,'')}); if(--pending===0){drawUploads();render();} };
+    r.onload=ev=>{ uploads.push({id:uid(),src:ev.target.result,label:f.name.replace(/\.[^.]+$/,''),file:f}); if(--pending===0){drawUploads();render();} };
     r.readAsDataURL(f);
   });
   e.target.value='';
@@ -361,6 +373,66 @@ function loadLocal(){
   setMode(d.mode||'pengajuan'); drawEditor(); drawUploads(); render();
 }
 function resetAll(){ if(!confirm('Kosongkan semua?'))return; uploads=[]; seed(); setMode('pengajuan'); drawEditor(); drawUploads(); render(); }
+
+/* ---------------- Submit to database ---------------- */
+function showMsg(text, ok){
+  const el=document.getElementById('submitMsg');
+  el.style.display='block';
+  el.style.background = ok ? '#dcfce7' : '#fee2e2';
+  el.style.color = ok ? '#166534' : '#991b1b';
+  el.innerHTML=text;
+}
+async function submitToDb(){
+  const btn=document.getElementById('submitBtn');
+  const company=val('docno'), title=val('title').trim();
+  const cleanSecs = sections
+    .map(s=>({name:s.name||'', items:s.items
+      .filter(i=>(i.desc&&i.desc.trim())||i.price>0)
+      .map(i=>({desc:i.desc||'',price:i.price||0,qty:i.qty||0,note:i.note||''}))}))
+    .filter(s=>s.items.length>0);
+  const total = cleanSecs.reduce((t,s)=>t+s.items.reduce((a,i)=>a+i.price*i.qty,0),0);
+
+  if(!company){ showMsg('Pilih <b>Perusahaan</b> dulu.', false); return; }
+  if(!title){ showMsg('Isi <b>Judul Pengajuan</b> dulu.', false); return; }
+  if(cleanSecs.length===0){ showMsg('Tambahkan minimal satu item biaya.', false); return; }
+
+  btn.disabled=true; const oldTxt=btn.textContent;
+  try{
+    // 1) upload bukti images (reimburse)
+    let bukti=[];
+    if(mode==='reimburse' && uploads.length){
+      btn.textContent='Mengunggah bukti...';
+      for(const u of uploads){
+        if(!u.file){ continue; }
+        const ext=(u.file.name.split('.').pop()||'jpg').toLowerCase();
+        const path = Date.now()+'-'+uid()+'.'+ext;
+        const { error:upErr } = await sb.storage.from(window.SUPA.bucket).upload(path, u.file, {contentType:u.file.type, upsert:false});
+        if(upErr) throw new Error('Upload gagal: '+upErr.message);
+        const { data:pub } = sb.storage.from(window.SUPA.bucket).getPublicUrl(path);
+        bukti.push({url:pub.publicUrl, label:u.label||''});
+      }
+    }
+    // 2) insert row
+    btn.textContent='Mengirim...';
+    const payload={
+      type:mode, company, title,
+      doc_date: val('date')||null,
+      requester_name: val('byName')||null,
+      division: val('byDiv')||null,
+      bank: val('bank')||null, account_name: val('acctName')||null, account_no: val('acctNo')||null,
+      items: cleanSecs, total, bukti
+    };
+    const { error } = await sb.from('finance_submissions').insert(payload);
+    if(error) throw new Error(error.message);
+
+    showMsg('✅ Pengajuan terkirim! Total <b>'+rp(total)+'</b>. Bisa dilihat di halaman admin.', true);
+    btn.textContent='Terkirim ✓';
+    setTimeout(()=>{ btn.disabled=false; btn.textContent=oldTxt; }, 2500);
+  }catch(e){
+    showMsg('Gagal mengirim: '+esc(e.message||String(e)), false);
+    btn.disabled=false; btn.textContent=oldTxt;
+  }
+}
 
 /* ---------------- Init ---------------- */
 seed(); drawEditor(); render();
