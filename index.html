@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Form Finance — Pengajuan &amp; Reimburse</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --panel:#ffffff; --ink:#1f2430; --muted:#6b7280;
+    --line:#e4e7ec; --brand:#111827; --accent:#2563eb;
+    --yellow:#ffff00; --peach:#fce4cc; --green:#4ade4a; --red:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+
+  /* ---------- App shell ---------- */
+  .app{display:grid;grid-template-columns:420px 1fr;min-height:100vh}
+  .side{background:var(--panel);border-right:1px solid var(--line);padding:20px;overflow-y:auto;height:100vh;position:sticky;top:0}
+  .main{padding:28px;overflow-y:auto}
+  @media(max-width:1000px){.app{grid-template-columns:1fr}.side{position:static;height:auto}}
+
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .brand .logo{width:36px;height:36px;display:block}
+  .brand h1{font-size:16px;margin:0}
+  .sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+
+  .modes{display:flex;gap:8px;background:#eef0f3;padding:4px;border-radius:10px;margin-bottom:18px}
+  .modes button{flex:1;border:0;background:transparent;padding:9px;border-radius:8px;font-weight:600;color:var(--muted)}
+  .modes button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+  h3.section{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+
+  .sec-card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#fafbfc}
+  .sec-card .sec-head{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .sec-card .sec-head input{flex:1}
+  .item{display:grid;grid-template-columns:1fr;gap:6px;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:#fff}
+  .item .grid{display:grid;grid-template-columns:1fr 90px 56px;gap:6px}
+  .item small{color:var(--muted);font-size:11px}
+  .item .amt{font-size:12px;color:#374151;font-weight:600;text-align:right}
+  .mini{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+
+  .btn{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+  .btn:hover{background:#f3f4f6}
+  .btn.block{width:100%}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(.95)}
+  .btn.ghost{color:var(--red);border-color:#fecaca;padding:4px 8px;font-size:12px}
+  .btn.small{padding:5px 9px;font-size:12px}
+  .actions{display:flex;gap:8px;margin-top:8px}
+
+  .uploads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .thumb{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;position:relative}
+  .thumb img{width:100%;height:90px;object-fit:cover;display:block}
+  .thumb input{width:100%;border:0;border-top:1px solid var(--line);padding:5px 6px;font-size:11px}
+  .thumb .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;width:20px;height:20px;line-height:1;font-size:12px}
+
+  /* ---------- Document preview ---------- */
+  .paper-wrap{max-width:900px;margin:0 auto}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+  .toolbar .hint{color:var(--muted);font-size:12px}
+  .paper{background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:40px;margin-bottom:24px;border-radius:4px}
+  .doc-meta{display:flex;justify-content:space-between;font-size:12px;color:#374151;margin-bottom:14px}
+  .doc-meta .brand-mark{font-weight:700;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .doc-meta .brand-mark img{width:28px;height:28px;display:block}
+
+  table.form{width:100%;border-collapse:collapse;font-size:13px}
+  table.form td,table.form th{border:1px solid #000;padding:5px 8px;vertical-align:middle}
+  .t-title td{background:var(--yellow);font-weight:800;text-align:center;font-size:14px}
+  .t-title .grand{text-align:right}
+  .t-sec td{background:var(--peach);font-weight:700}
+  .t-total td{background:var(--green);font-weight:800}
+  .t-total .lbl{text-align:right;font-style:italic}
+  .num{text-align:center;width:36px}
+  .money{text-align:right;white-space:nowrap}
+  .qty{text-align:center;width:44px}
+  .bank td{border:0;padding-top:10px;font-size:12px}
+  .bank .acct{text-align:right;font-weight:700}
+
+  .buktipage{page-break-before:always;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:40px;border-radius:4px}
+  .buktipage h2{margin:0 0 4px;font-size:16px}
+  .buktipage .cap{color:var(--muted);font-size:12px;margin:0 0 18px}
+  .bukti-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .bukti-card{border:1px solid #ddd;border-radius:8px;overflow:hidden}
+  .bukti-card img{width:100%;display:block;background:#f3f4f6}
+  .bukti-card .lb{padding:8px 10px;font-size:12px;border-top:1px solid #eee;background:#fafafa}
+  .empty{color:var(--muted);font-style:italic;padding:30px;text-align:center;border:1px dashed #ccc;border-radius:8px}
+
+  /* ---------- Print ---------- */
+  @media print{
+    .side,.toolbar{display:none!important}
+    .app{display:block}
+    .main{padding:0}
+    .paper,.buktipage{box-shadow:none;margin:0;padding:0;border-radius:0}
+    .paper{padding:0}
+    body{background:#fff}
+    @page{size:A4;margin:16mm}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR / EDITOR ============ -->
+  <aside class="side">
+    <div class="brand"><img class="logo" src="logo.svg" alt="Maha Creators" /><h1>Form Finance</h1></div>
+
+    <div class="modes">
+      <button id="mPengajuan" class="active" onclick="setMode('pengajuan')">Pengajuan</button>
+      <button id="mReimburse" onclick="setMode('reimburse')">Reimburse</button>
+    </div>
+
+    <div class="field">
+      <label>Judul Pengajuan</label>
+      <input id="title" placeholder="PENGAJUAN AKOMODASI CONTENT CREATOR (MALIK KONTEN JKT)" oninput="render()" />
+    </div>
+
+    <div class="row2">
+      <div class="field"><label>Tanggal</label><input id="date" type="date" oninput="render()" /></div>
+      <div class="field"><label>Perusahaan</label>
+        <select id="docno" onchange="render()">
+          <option value="">— Pilih —</option>
+          <option value="MAHA CREATORS">MAHA CREATORS</option>
+          <option value="MAHA BRANDHOUSE">MAHA BRANDHOUSE</option>
+          <option value="MAHA PROMOTOR">MAHA PROMOTOR</option>
+        </select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Diajukan oleh</label><input id="byName" placeholder="Nama pemohon" oninput="render()" /></div>
+      <div class="field"><label>Divisi</label><input id="byDiv" placeholder="Content / Marketing" oninput="render()" /></div>
+    </div>
+
+    <h3 class="section">Rincian Biaya</h3>
+    <div id="sections"></div>
+    <button class="btn block small" onclick="addSection()">+ Tambah Bagian</button>
+
+    <h3 class="section">Rekening Tujuan</h3>
+    <div class="row2">
+      <div class="field"><label>Bank</label><input id="bank" placeholder="BCA" oninput="render()" /></div>
+      <div class="field"><label>a.n</label><input id="acctName" placeholder="Ahmad Malikushshaalih" oninput="render()" /></div>
+    </div>
+    <div class="field"><label>No. Rekening</label><input id="acctNo" placeholder="2040546033" oninput="render()" /></div>
+
+    <div id="reimburseBlock" style="display:none">
+      <h3 class="section">Bukti Transaksi (Invoice)</h3>
+      <p class="sub" style="margin:0 0 8px">Upload foto/scan invoice atau nota. Muncul di halaman terpisah.</p>
+      <input id="fileInput" type="file" accept="image/*" multiple onchange="handleFiles(event)" />
+      <div id="uploads" class="uploads"></div>
+    </div>
+
+    <div class="actions" style="margin-top:20px">
+      <button class="btn primary block" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+    </div>
+    <div class="actions">
+      <button class="btn small" onclick="saveLocal()">💾 Simpan</button>
+      <button class="btn small" onclick="loadLocal()">↺ Muat</button>
+      <button class="btn small" onclick="resetAll()">Reset</button>
+    </div>
+  </aside>
+
+  <!-- ============ PREVIEW ============ -->
+  <main class="main">
+    <div class="paper-wrap">
+      <div class="toolbar">
+        <span class="hint">Pratinjau dokumen — persis seperti hasil cetak</span>
+        <span class="hint" id="modeTag">Mode: Pengajuan</span>
+      </div>
+
+      <div class="paper" id="paper"></div>
+      <div id="buktiPaper"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------------- State ---------------- */
+let mode = 'pengajuan';
+let sections = [];
+let uploads = []; // {src, label}
+
+function uid(){return Math.random().toString(36).slice(2,9)}
+
+function seed(){
+  sections = [{
+    id: uid(), name: '',
+    items: [ {id:uid(), desc:'', price:0, qty:1, note:''} ]
+  }];
+  ['title','docno','byName','byDiv','bank','acctName','acctNo'].forEach(k=>{document.getElementById(k).value='';});
+  document.getElementById('date').value = new Date().toISOString().slice(0,10);
+}
+
+/* ---------------- Mode ---------------- */
+function setMode(m){
+  mode = m;
+  document.getElementById('mPengajuan').classList.toggle('active', m==='pengajuan');
+  document.getElementById('mReimburse').classList.toggle('active', m==='reimburse');
+  document.getElementById('reimburseBlock').style.display = m==='reimburse' ? 'block':'none';
+  document.getElementById('modeTag').textContent = 'Mode: ' + (m==='pengajuan'?'Pengajuan':'Reimburse');
+  render();
+}
+
+/* ---------------- Sections & items ---------------- */
+function addSection(){ sections.push({id:uid(), name:'', items:[{id:uid(),desc:'',price:0,qty:1,note:''}]}); drawEditor(); render(); }
+function delSection(sid){ sections = sections.filter(s=>s.id!==sid); drawEditor(); render(); }
+function addItem(sid){ const s=sections.find(x=>x.id===sid); s.items.push({id:uid(),desc:'',price:0,qty:1,note:''}); drawEditor(); render(); }
+function delItem(sid,iid){ const s=sections.find(x=>x.id===sid); s.items=s.items.filter(i=>i.id!==iid); drawEditor(); render(); }
+
+function upd(sid,iid,field,val){
+  const s=sections.find(x=>x.id===sid); const i=s.items.find(y=>y.id===iid);
+  i[field] = (field==='price'||field==='qty') ? (parseFloat(val)||0) : val;
+  render(); refreshAmount(sid,iid);
+}
+function updSecName(sid,val){ sections.find(x=>x.id===sid).name=val; render(); }
+function refreshAmount(sid,iid){
+  const s=sections.find(x=>x.id===sid); const i=s.items.find(y=>y.id===iid);
+  const el=document.getElementById('amt-'+iid); if(el) el.textContent = rp(i.price*i.qty);
+}
+
+function drawEditor(){
+  const wrap = document.getElementById('sections');
+  wrap.innerHTML='';
+  sections.forEach((s,si)=>{
+    const roman = toRoman(si+1);
+    const card = document.createElement('div');
+    card.className='sec-card';
+    card.innerHTML = `
+      <div class="sec-head">
+        <strong style="width:22px">${roman}</strong>
+        <input class="mini" placeholder="Nama bagian (opsional)" value="${esc(s.name)}"
+               oninput="updSecName('${s.id}', this.value)">
+        <button class="btn ghost" onclick="delSection('${s.id}')">Hapus</button>
+      </div>
+      <div id="items-${s.id}"></div>
+      <button class="btn small" onclick="addItem('${s.id}')">+ Item</button>`;
+    wrap.appendChild(card);
+    const ic = card.querySelector('#items-'+s.id);
+    s.items.forEach(it=>{
+      const row=document.createElement('div');
+      row.className='item';
+      row.innerHTML=`
+        <input class="mini" placeholder="Uraian (mis. BENSIN)" value="${esc(it.desc)}"
+               oninput="upd('${s.id}','${it.id}','desc',this.value)">
+        <div class="grid">
+          <div><small>Harga satuan</small>
+            <input class="mini" type="number" value="${it.price}" oninput="upd('${s.id}','${it.id}','price',this.value)"></div>
+          <div><small>Qty</small>
+            <input class="mini" type="number" value="${it.qty}" oninput="upd('${s.id}','${it.id}','qty',this.value)"></div>
+          <div><small>&nbsp;</small><div class="amt" id="amt-${it.id}">${rp(it.price*it.qty)}</div></div>
+        </div>
+        <input class="mini" placeholder="Keterangan (opsional)" value="${esc(it.note)}"
+               oninput="upd('${s.id}','${it.id}','note',this.value)">
+        <div style="text-align:right"><button class="btn ghost" onclick="delItem('${s.id}','${it.id}')">Hapus item</button></div>`;
+      ic.appendChild(row);
+    });
+  });
+}
+
+/* ---------------- Uploads ---------------- */
+function handleFiles(e){
+  const files=[...e.target.files];
+  let pending=files.length;
+  files.forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{ uploads.push({id:uid(),src:ev.target.result,label:f.name.replace(/\.[^.]+$/,'')}); if(--pending===0){drawUploads();render();} };
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+}
+function delUpload(id){ uploads=uploads.filter(u=>u.id!==id); drawUploads(); render(); }
+function updUploadLabel(id,val){ const u=uploads.find(x=>x.id===id); if(u)u.label=val; render(); }
+function drawUploads(){
+  const w=document.getElementById('uploads'); w.innerHTML='';
+  uploads.forEach(u=>{
+    const d=document.createElement('div'); d.className='thumb';
+    d.innerHTML=`<button class="x" onclick="delUpload('${u.id}')">×</button>
+      <img src="${u.src}">
+      <input value="${esc(u.label)}" oninput="updUploadLabel('${u.id}',this.value)" placeholder="Keterangan">`;
+    w.appendChild(d);
+  });
+}
+
+/* ---------------- Helpers ---------------- */
+function rp(n){ return 'Rp'+ (Math.round(n)||0).toLocaleString('id-ID'); }
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toRoman(n){const m=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let r='';for(const[v,s]of m){while(n>=v){r+=s;n-=v}}return r;}
+function fmtDate(iso){ if(!iso)return ''; const d=new Date(iso+'T00:00:00'); const b=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']; return d.getDate()+' '+b[d.getMonth()]+' '+d.getFullYear(); }
+
+/* ---------------- Render document ---------------- */
+function render(){
+  const title=document.getElementById('title').value||'JUDUL PENGAJUAN';
+  const grand = sections.reduce((t,s)=>t+s.items.reduce((a,i)=>a+i.price*i.qty,0),0);
+  const badge = mode==='pengajuan' ? 'PENGAJUAN' : 'REIMBURSEMENT';
+
+  let rows = `
+    <tr class="t-title"><td colspan="5">${esc(title)}</td><td class="grand money">${rp(grand)}</td></tr>`;
+  sections.forEach((s,si)=>{
+    const sub=s.items.reduce((a,i)=>a+i.price*i.qty,0);
+    rows += `<tr class="t-sec"><td class="num">${toRoman(si+1)}</td><td colspan="4">${esc(s.name)}</td><td class="money">${rp(sub)}</td></tr>`;
+    s.items.forEach((it,ii)=>{
+      rows += `<tr>
+        <td class="num">${ii+1}</td>
+        <td>${esc(it.desc)}</td>
+        <td class="money">${rp(it.price)}</td>
+        <td class="qty">${it.qty}</td>
+        <td>${esc(it.note)}</td>
+        <td class="money">${rp(it.price*it.qty)}</td></tr>`;
+    });
+  });
+  rows += `<tr class="t-total"><td colspan="5" class="lbl">TOTAL</td><td class="money">${rp(grand)}</td></tr>`;
+
+  const bank=document.getElementById('bank').value, acctName=document.getElementById('acctName').value, acctNo=document.getElementById('acctNo').value;
+  const bankLine = (bank||acctName||acctNo)
+    ? `<tr class="bank"><td colspan="4">No Rekening ${esc(bank)} A.N ${esc(acctName)}</td><td colspan="2" class="acct money">${esc(acctNo)}</td></tr>` : '';
+
+  const byName=document.getElementById('byName').value, byDiv=document.getElementById('byDiv').value;
+  const docno=document.getElementById('docno').value, date=document.getElementById('date').value;
+
+  document.getElementById('paper').innerHTML = `
+    <div class="doc-meta">
+      <div><div class="brand-mark"><img src="logo.svg" alt="">Maha Creators</div><div>${badge}${docno?' • '+esc(docno):''}</div></div>
+      <div style="text-align:right">${byName?('Pemohon: '+esc(byName)+'<br>'):''}${byDiv?esc(byDiv)+'<br>':''}${date?fmtDate(date):''}</div>
+    </div>
+    <table class="form">${rows}${bankLine}</table>`;
+
+  // Bukti transaksi page (reimburse only)
+  const bp=document.getElementById('buktiPaper');
+  if(mode==='reimburse'){
+    let cards = uploads.length
+      ? `<div class="bukti-grid">`+uploads.map((u,i)=>`
+          <div class="bukti-card"><img src="${u.src}"><div class="lb">${i+1}. ${esc(u.label)||'Bukti transaksi'}</div></div>`).join('')+`</div>`
+      : `<div class="empty">Belum ada bukti transaksi. Upload invoice/nota di panel kiri.</div>`;
+    bp.innerHTML = `<div class="buktipage">
+      <h2>Bukti Transaksi</h2>
+      <p class="cap">Lampiran untuk ${esc(title)} — ${badge}</p>
+      ${cards}</div>`;
+  } else { bp.innerHTML=''; }
+}
+
+/* ---------------- Persistence ---------------- */
+function collect(){
+  return {mode, sections, uploads,
+    title:val('title'),date:val('date'),docno:val('docno'),byName:val('byName'),byDiv:val('byDiv'),
+    bank:val('bank'),acctName:val('acctName'),acctNo:val('acctNo')};
+}
+function val(id){return document.getElementById(id).value}
+function saveLocal(){ try{localStorage.setItem('finform',JSON.stringify(collect()));alert('Tersimpan di browser ini.');}catch(e){alert('Gagal menyimpan.')} }
+function loadLocal(){
+  const raw=localStorage.getItem('finform'); if(!raw){alert('Belum ada data tersimpan.');return;}
+  const d=JSON.parse(raw); sections=d.sections||[]; uploads=d.uploads||[];
+  ['title','date','docno','byName','byDiv','bank','acctName','acctNo'].forEach(k=>{if(d[k]!=null)document.getElementById(k).value=d[k]});
+  setMode(d.mode||'pengajuan'); drawEditor(); drawUploads(); render();
+}
+function resetAll(){ if(!confirm('Kosongkan semua?'))return; uploads=[]; seed(); setMode('pengajuan'); drawEditor(); drawUploads(); render(); }
+
+/* ---------------- Init ---------------- */
+seed(); drawEditor(); render();
+</script>
+</body>
+</html>
